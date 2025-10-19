@@ -7,7 +7,6 @@ import json
 import os
 import time
 import datetime
-import threading
 
 # Set up
 SERIAL_PORT = 'COM9'
@@ -18,7 +17,7 @@ cay_list = {
             "XÀ LÁCH":'g',
             "VIỆT QUẤT":'b'
 }
-users = ["Tuấn","Quân","Lâm","Toàn","Dũng"]
+users = ["Tuấn","Quân","Khang","Toàn","Dũng"]
 
 arduino = None
 try:
@@ -29,7 +28,7 @@ except Exception as e:
     arduino = None
 
 LOG_FILE = "taikhoan.json"
-
+PPASS_FILE = "pripass.json"
 
 def load_accounts():
     if not os.path.exists(LOG_FILE):
@@ -44,7 +43,6 @@ def load_accounts():
     except Exception:
         return []
 
-
 def save_account(user: str, password: str) -> bool:
     accounts = load_accounts()
     for acc in accounts:
@@ -55,6 +53,36 @@ def save_account(user: str, password: str) -> bool:
         json.dump(accounts, f, indent=4, ensure_ascii=False)
     return True
 
+def load_Ppass():
+    if not os.path.exists(PPASS_FILE):
+        return []
+    try:
+        with open(PPASS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if isinstance(data, list):
+                return data
+            else:
+                return []
+    except Exception:
+        return []
+
+def save_pass(ppass: str) -> bool:
+    pripass = load_Ppass()
+    for pp in pripass:
+        if pp.get("ppass") == ppass:
+            return False
+    pripass.append({"ppass": ppass})
+    with open(PPASS_FILE, "w", encoding="utf-8") as f:
+        json.dump(pripass, f, indent=4, ensure_ascii=False)
+    return True
+
+def check_ppass(ppass: str) -> bool:
+    pripass = load_Ppass()
+    ppp = ppass
+    for pp in pripass:
+        if pp.get("ppass") == ppp:
+            return True
+    return False
 
 def check_login(user: str, password: str) -> bool:
     accounts = load_accounts()
@@ -100,29 +128,80 @@ class LoginFrame(Frame):
             messagebox.showwarning("Cảnh báo", "Vui lòng nhập username và password.")
             return
         if check_login(user, password):
-            messagebox.showinfo("Thành công", f"Đăng nhập thành công: {user}")
             self.show_users_frame()
         else:
             messagebox.showerror("Lỗi", "Sai username hoặc password.")
 
     def open_register_window(self):
         RegisterWindow(self.master)
+
 class Askpass(Toplevel):
-    def __init__(self, master):
+    def __init__(self, master, openApp):
         super().__init__(master)
-        self.title("Đăng ký tài khoản")
+        self.title("Nhap Pass")
         self.geometry("360x220")
         self.resizable(False, False)
         self.ask_widgets()
+        self.openApp = openApp
         # đặt focus vào cửa sổ đăng ký
         self.transient(master)
         self.grab_set()
+
     def ask_widgets(self):
-        Label(self,text="Enter Password",font=("Arial", 16, "bold"))
+        Label(self,text="Enter Password",font=("Arial", 16, "bold")).pack(pady=35,anchor='center')
         self.askEntry = Entry(self)
+        self.askEntry.pack()
+        Button(self,text="submit",font=("Arial", 16, "bold"),command=self.pass_in).pack()
+
+    def pass_in(self):
         passw = self.askEntry.get()
         if not passw:
-            messagebox.showwarning("Cảnh báo", "Ban chua co ma khau, co muon tao mat khau khong.")
+            mess = messagebox.askyesno("Thong Bao","Ban chua co mat khau muon tao khong?")
+            if mess:
+                addPass(self.master)
+            else:
+                self.destroy()
+                self.openApp()
+        if check_ppass(passw):
+            self.destroy()
+            self.openApp()
+        else:
+            messagebox.showerror("Lỗi", "Sai username hoặc password.")
+
+class addPass(Toplevel):
+    def __init__(self, master):
+        super().__init__(master)
+        self.title("Đăng ký private pass")
+        self.geometry("360x220")
+        self.resizable(False, False)
+        self.addP_widgets()
+        # đặt focus vào cửa sổ đăng ký
+        self.transient(master)
+        self.grab_set()
+
+    def addP_widgets(self):
+        self.askEntry = Entry(self)
+        self.askEntry.pack(pady=20,anchor='center')
+        Button(self,text="Confirm",command=self.confirm).pack()
+
+    def confirm(self):
+        pp = self.askEntry.get()
+        if not pp:
+            messagebox.showwarning("canh cao","Không để trống")
+            return
+        if any(c in invalid_char for c in pp) or " " in pp:
+            messagebox.showerror("canh cao","Không sài ký tự đặc biệt")
+            return
+        # if pw != pwc:
+        #     messagebox.showerror("Mật khẩu xác nhận không khớp")
+        #     return
+        success = save_pass(pp)
+        if not success:
+            messagebox.showerror("canh cao","Mat khau khong hop le")
+        else:
+            messagebox.showinfo("Thành công")
+            self.destroy()
+
 # Sign up
 class RegisterWindow(Toplevel):
     def __init__(self, master):
@@ -137,7 +216,6 @@ class RegisterWindow(Toplevel):
 
     def create_widgets(self):
         Label(self, text="ĐĂNG KÝ", font=("Arial", 16, "bold")).pack(pady=8)
-
         frm = Frame(self)
         frm.pack(pady=6, padx=20, fill="x")
 
@@ -221,6 +299,7 @@ class ArduinoFrame(Frame):
 
     def send_led(self):
         color = self.combo.get()
+        print(color)
         if not color:
             messagebox.showwarning("Thông báo", "Nhập màu hoặc ID cho LED.")
             return
@@ -344,22 +423,24 @@ class Users(Frame):
                                 image= self.userImages,
                                 compound='top',
                                 indicatoron=0,
-                                command= self.openApp
+                                command= self.checkb_openApp
                                 )
             radio.grid(row= 1, column=i)
             self.user_buttons.append(radio)
 
     def Hola(self):
         self.title1.grid_forget()
-
         for btn in self.user_buttons:
             btn.grid_forget()
-
         Label(self.frm_1,text=f"Chào mừng quay lại {users[self.x.get()]}",font=("Pacifico",50,'italic')).grid(row=2,column=0,columnspan=2,pady=120)
+
+    # check private pass trc khi vao:
+    def checkb_openApp(self):
+        Askpass(self.master,self.openApp)
 
     def openApp(self):
         self.Hola()
-        self.after(2000,self.show_arduino_frame)
+        self.after(4000,self.show_arduino_frame)
         
 # app
 class App(Tk):
@@ -374,7 +455,6 @@ class App(Tk):
         self.users_frame = Users(self,self.show_arduino_frame)
         # Hiển thị login lúc đầu
         self.login_frame.pack(fill="both", expand=True)
-
 
     def show_users_frame(self):
         self.login_frame.pack_forget()
