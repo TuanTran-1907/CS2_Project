@@ -66,21 +66,21 @@ def load_Ppass():
     except Exception:
         return []
 
-def save_pass(ppass: str) -> bool:
+def save_pass(passw: str) -> bool:
     pripass = load_Ppass()
     for pp in pripass:
-        if pp.get("ppass") == ppass:
+        if pp.get("pripass") == passw:
             return False
-    pripass.append({"ppass": ppass})
+    pripass.append({"pripass": passw})
     with open(PPASS_FILE, "w", encoding="utf-8") as f:
         json.dump(pripass, f, indent=4, ensure_ascii=False)
     return True
 
-def check_ppass(ppass: str) -> bool:
+def check_ppass(passw: str) -> bool:
     pripass = load_Ppass()
-    ppp = ppass
+    # ppp = passw
     for pp in pripass:
-        if pp.get("ppass") == ppp:
+        if pp.get("pripass") == passw:
             return True
     return False
 
@@ -154,7 +154,7 @@ class Askpass(Toplevel):
         Button(self,text="submit",font=("Arial", 16, "bold"),command=self.pass_in).pack()
 
     def pass_in(self):
-        passw = self.askEntry.get()
+        passw = self.askEntry.get().strip()
         if not passw:
             mess = messagebox.askyesno("Thong Bao","Ban chua co mat khau muon tao khong?")
             if mess:
@@ -162,11 +162,13 @@ class Askpass(Toplevel):
             else:
                 self.destroy()
                 self.openApp()
+            return
         if check_ppass(passw):
             self.destroy()
             self.openApp()
         else:
             messagebox.showerror("Lỗi", "Sai username hoặc password.")
+            return
 
 class addPass(Toplevel):
     def __init__(self, master):
@@ -192,9 +194,6 @@ class addPass(Toplevel):
         if any(c in invalid_char for c in pp) or " " in pp:
             messagebox.showerror("canh cao","Không sài ký tự đặc biệt")
             return
-        # if pw != pwc:
-        #     messagebox.showerror("Mật khẩu xác nhận không khớp")
-        #     return
         success = save_pass(pp)
         if not success:
             messagebox.showerror("canh cao","Mat khau khong hop le")
@@ -298,11 +297,11 @@ class ArduinoFrame(Frame):
             messagebox.showerror("Lỗi", f"Gửi lệnh thất bại: {e}")
 
     def send_led(self):
-        color = self.combo.get()
-        print(color)
-        if not color:
-            messagebox.showwarning("Thông báo", "Nhập màu hoặc ID cho LED.")
-            return
+        cay = self.combo.get()
+        # if not color:
+        #     messagebox.showwarning("Thông báo", "Chưa chọn loại cây.")
+        #     return
+        color = cay_list.get(cay, 'r')
         self.send_command(f"3{color}".encode())
 
     def turn_off(self):
@@ -432,7 +431,7 @@ class Users(Frame):
         self.title1.grid_forget()
         for btn in self.user_buttons:
             btn.grid_forget()
-        Label(self.frm_1,text=f"Chào mừng quay lại {users[self.x.get()]}",font=("Pacifico",50,'italic')).grid(row=2,column=0,columnspan=2,pady=120)
+        Label(self.frm_1,text=f"Chào mừng quay lại {users[self.x.get()]}",font=("Pacifico",50,'italic')).grid(row=2,column=0,columnspan=2,pady=100)
 
     # check private pass trc khi vao:
     def checkb_openApp(self):

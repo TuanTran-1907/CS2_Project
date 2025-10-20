@@ -1,24 +1,19 @@
 from tkinter import *
+from tkinter import ttk
+from tkinter import messagebox
+
 root = Tk()
+cay_list = {"CÀ CHUA":'r', "XÀ LÁCH":'g', "VIỆT QUẤT":'b'}
+combo = ttk.Combobox(root,values=list(cay_list.keys()))
+combo.pack()
 
-users = ["Tuan","Quan","Lam","Toan"]
-x = IntVar()
-userImages = PhotoImage(file="users.png")
-def read():
-    print(x.get())
-    print(users[x.get()])
-for i in range(len(users)):
-    radio = Radiobutton(root,
-                        text=users[i],
-                        variable=x,
-                        value=i,
-                        image= userImages,
-                        compound='top',
-                        bg= "#FF1818",
-                        indicatoron=0,
-                        command= read
-                        )
-    radio.grid(row= 0, column=i)
 
-    
+def send_led():
+    cay = combo.get()
+    if not cay:
+        messagebox.showwarning("Thông báo", "Chưa chọn loại cây.")
+        return
+    print(cay_list.get(cay, 'r'))
+Button(root,text="submit",command=send_led).pack()
 root.mainloop()
+
